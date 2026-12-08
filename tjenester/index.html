@@ -11286,7 +11286,7 @@ document.addEventListener("click", function(ev){
      TODO (eier): fyll inn fra Umami Cloud (EU) → Settings → Websites →
      <nettstedet> → Tracking code. Verdiene står i kodesnutten der.
      Så lenge WEBSITE_ID står tom, lastes ingen analyse i det hele tatt. */
-  var UMAMI_WEBSITE_ID = "baff61a7-4685-4e16-971a-ada96fb18153";
+  var UMAMI_WEBSITE_ID = "31a549cf-246d-4929-872a-a7d745f31e4c";
   var UMAMI_SRC        = "https://cloud.umami.is/script.js";
   /* Sporerens innebygde standard er https://gateway.umami.is. Her er den
      satt til Umamis EU-inngang i stedet, slik at målingene sendes dit.
@@ -13136,4 +13136,35 @@ new MutationObserver(function(){ kick(); }).observe(html, { attributes: true, at
 })();
 </script>
 
+<script>
+/* AMG click counting (8 Dec 2026). Runs only after the visitor has said yes and Umami has loaded.
+   Sends a short event name for link clicks: email, phone, book-call, language, outbound: <site>,
+   menu: <page>, footer: <page>, link: <page>. Never sends typed text, addresses or numbers. */
+(function () {
+  function where(a) {
+    try { var u = new URL(a.href, location.href); return u.host === location.host ? u.pathname : u.hostname.replace(/^www\./, ""); }
+    catch (e) { return ""; }
+  }
+  function name(a) {
+    var h = a.getAttribute("href") || "";
+    if (/^mailto:/i.test(h)) return "email";
+    if (/^tel:/i.test(h)) return "phone";
+    if (/scheduler\.zoom\.us|zoom\.us\/|calendly\.com/i.test(h)) return "book-call";
+    if (a.classList.contains("lang-switch") || a.closest(".langsw") || (a.hasAttribute("hreflang") && a.closest("header, nav"))) return "language";
+    var to = where(a);
+    if (!to || /^#/.test(h)) return "";
+    if (to.charAt(0) !== "/") return "outbound: " + to;
+    if (a.closest("footer")) return "footer: " + to;
+    if (a.closest("header, nav")) return "menu: " + to;
+    return "link: " + to;
+  }
+  document.addEventListener("click", function (ev) {
+    if (!window.umami || typeof window.umami.track !== "function") return;
+    var a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+    if (!a || a.hasAttribute("data-umami-event")) return;
+    var n = name(a);
+    if (n) { try { window.umami.track(n.slice(0, 50)); } catch (e) {} }
+  }, true);
+})();
+</script>
 </body></html>
